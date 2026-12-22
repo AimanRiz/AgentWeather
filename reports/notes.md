@@ -5,3 +5,6 @@
 
 - Dec 18: Fetch works. Problem: AQICN geo lookup returned a station in Ahmedabad, India (not Karachi). Fix: use the city feed "karachi". Final station: Karachi US Consulate, Pakistan (AQI 161 at test time).
 - Dec 18: Hopsworks test failed (pyarrow missing, client 5.3.1 vs backend 5.2.5). Fix: pip install "hopsworks[python]==5.2.*". Connection now works.
+
+- Dec 21: Feature pipeline works. Problem: the Karachi US Consulate AQICN station only reports PM2.5 (pm10, no2, o3, so2 were None). Fix: dropped those four columns and made all columns numeric before imputation.
+- Dec 22: Backfill done: 2179 hourly rows (Sep 22 to Dec 21), 2155 with targets, 24 without. Issue: historical AQI (Open-Meteo model, ~100) differs from live AQICN station (~161). Fix: model uses Open-Meteo AQI for both history and live; AQICN is stored as separate columns (aqicn_aqi, aqicn_pm25) in raw_observations.
