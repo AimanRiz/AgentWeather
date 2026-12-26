@@ -16,14 +16,17 @@ EXTRA_RAW_COLUMNS = ["ow_temp", "ow_humidity", "ow_wind_speed", "aqicn_aqi", "aq
 
 
 def prepare(df):
-    """Turn the timestamp text from the CSV into a real UTC time."""
+    """Make the timestamp a real UTC time and add ts (seconds since 1970) as the row ID.
+    Hopsworks compares plain numbers safely when it updates rows, but not timestamps."""
     df = df.copy()
     df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True).dt.as_unit("us")
+    epoch = pd.Timestamp("1970-01-01", tz="UTC")
+    df["ts"] = (df["timestamp"] - epoch) // pd.Timedelta(seconds=1)
     return df
 
 
 def delete_if_exists(fs, name):
-    """Remove an older table with the same name (it was made in the wrong format)."""
+    """Remove an older table with the same name so we can build it again."""
     try:
         old = fs.get_feature_group(name, version=1)
         if old is not None:
@@ -51,16 +54,17 @@ if __name__ == "__main__":
     )
     fs = project.get_feature_store()
 
-    # Start clean: delete the empty Delta table from the failed attempt
+    # Start clean: delete both tables from the earlier attempts
     delete_if_exists(fs, "raw_observations")
+    delete_if_exists(fs, "weather_features")
 
     # Table 1: raw data, before any feature engineering
-    # HUDI + stream=True is the way to write from a Python program
+    # ts is the unique ID of each row and also the event time
     raw_fg = fs.get_or_create_feature_group(
         name="raw_observations",
         version=1,
-        primary_key=["timestamp"],
-        event_time="timestamp",
+        primary_key=["ts"],
+        event_time="ts",
         time_travel_format="HUDI",
         stream=True,
         description="Raw hourly weather and air quality for Karachi, before feature engineering.",
@@ -72,8 +76,8 @@ if __name__ == "__main__":
     features_fg = fs.get_or_create_feature_group(
         name="weather_features",
         version=1,
-        primary_key=["timestamp"],
-        event_time="timestamp",
+        primary_key=["ts"],
+        event_time="ts",
         time_travel_format="HUDI",
         stream=True,
         description="Hourly engineered features plus 24-hour-ahead targets for Karachi.",
