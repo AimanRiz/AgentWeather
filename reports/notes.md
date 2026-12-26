@@ -8,3 +8,5 @@
 
 - Dec 21: Feature pipeline works. Problem: the Karachi US Consulate AQICN station only reports PM2.5 (pm10, no2, o3, so2 were None). Fix: dropped those four columns and made all columns numeric before imputation.
 - Dec 22: Backfill done: 2179 hourly rows (Sep 22 to Dec 21), 2155 with targets, 24 without. Issue: historical AQI (Open-Meteo model, ~100) differs from live AQICN station (~161). Fix: model uses Open-Meteo AQI for both history and live; AQICN is stored as separate columns (aqicn_aqi, aqicn_pm25) in raw_observations.
+
+- Dec 26: Hopsworks upload done (2173 rows each, Sep 27 to Dec 26). Materialization jobs finished. The optional compute_stats jobs failed (free tier), data unaffected.
