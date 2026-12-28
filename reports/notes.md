@@ -11,3 +11,5 @@
 
 - Dec 26: Hopsworks upload done (2173 rows each, Sep 27 to Dec 26). Materialization jobs finished. The optional compute_stats jobs failed (free tier), data unaffected.
 - Dec 26: Live run failed when updating existing rows: Hudi "ClassCastException: Instant cannot be cast to Long" (timestamp column used as event time). Fix: added ts (epoch seconds, whole number) as primary key and event time; timestamp kept as a normal column. Tables recreated. The live pipeline now uses a 3-day window and sends the newest 48 rows, so older rows get real targets.
+
+- Dec 28: Hourly GitHub Actions workflow (hourly_pipeline.yml) added; keys stored as GitHub secrets. Runs feature_pipeline.py at 5 minutes past each hour. Each run re-sends the last 120 hours, so outages repair themselves.
