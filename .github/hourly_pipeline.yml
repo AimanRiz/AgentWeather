@@ -1,0 +1,30 @@
+name: Hourly Feature Pipeline
+
+on:
+  schedule:
+    - cron: "5 * * * *"   # every hour, at 5 minutes past
+  workflow_dispatch:       # lets me start it by hand from the Actions tab
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install the libraries
+        run: pip install -r requirements.txt
+
+      - name: Run the feature pipeline
+        run: python -m src.features.feature_pipeline
+        env:
+          OPENWEATHER_KEY: ${{ secrets.OPENWEATHER_KEY }}
+          AQICN_KEY: ${{ secrets.AQICN_KEY }}
+          HOPSWORKS_KEY: ${{ secrets.HOPSWORKS_KEY }}

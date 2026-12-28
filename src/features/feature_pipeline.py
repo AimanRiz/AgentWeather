@@ -15,11 +15,11 @@ load_dotenv()
 PROJECT_NAME = "agentweather_aimanrizwan"
 
 # Download 3 days so the older rows can get their real targets
-PAST_DAYS = 3
+PAST_DAYS = 5
 
 # Send the newest 48 feature rows each hour. Rows from 24-48 hours ago now
 # have targets, and re-sending an hour just updates it, so missed runs repair themselves.
-HOURS_TO_INSERT = 48
+HOURS_TO_INSERT = 120
 
 # These columns are whole numbers in Hopsworks, so we must send whole numbers
 WHOLE_NUMBER_COLUMNS = [
