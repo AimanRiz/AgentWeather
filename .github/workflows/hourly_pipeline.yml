@@ -2,8 +2,16 @@ name: Hourly Feature Pipeline
 
 on:
   schedule:
-    - cron: "5 * * * *"   # every hour, at 5 minutes past
+    # GitHub sometimes skips runs at busy times, so there are two slots per hour.
+    # Re-sending an hour only updates it, so a double run is harmless.
+    - cron: "17 * * * *"
+    - cron: "47 * * * *"
   workflow_dispatch:       # lets me start it by hand from the Actions tab
+
+# Never let two runs write at the same time
+concurrency:
+  group: hourly-pipeline
+  cancel-in-progress: false
 
 jobs:
   run-pipeline:
