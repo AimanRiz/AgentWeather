@@ -37,3 +37,13 @@ Data: 2,235 hourly rows for Karachi, 27 Sep to 29 Dec 2026, read from the Hopswo
 **Wind direction.** The histogram has two clear groups, one around 30° and one around 250 to 280°. A plain average of angles is meaningless (the 210.75 in the summary is not a typical direction), and 359° and 1° are almost the same direction. For this reason wind direction is modelled as `sin` and `cos`, and its row in the correlation heatmap should not be interpreted.
 
 **Overall.** Temperature, humidity and UV have strong daily patterns that the hour features can capture. AQI and wind are noisier. Rain is almost always zero in this period. Temperature, UV and humidity also shift with the season, so the validation weeks differ from the training weeks, and I should expect this to hurt the models a little.
+
+## Baseline, Ridge and Random Forest (Dec 29)
+
+Split: time-based, no shuffling. Training = 1,768 rows (27 Sep to 9 Dec), validation = 443 rows (9 Dec to 28 Dec). Naive baseline = the value now, which is the same as the value 24 hours before the target time. Models: Ridge (StandardScaler + alpha 10) and Random Forest (200 trees, depth 12). Full RMSE/MAE/R2 per metric are in `reports/classical_results.csv`.
+
+Result by RMSE: a model beat the baseline for AQI (Ridge 19.07 vs 23.65), humidity (Ridge 16.03 vs 17.90), rain chance (RF 5.50 vs 7.58), wind speed (RF 0.77 vs 0.94) and wind direction sin/cos. The baseline won for temperature (1.64 vs Ridge 1.68), UV index (0.067 vs 0.099) and rain amount (0.022 vs 0.026).
+
+Why: temperature and UV follow a strong daily cycle, so the value 24 hours ago is already very accurate (UV R2 = 0.998). Random Forest did badly on temperature (RMSE 3.5), most likely because December is colder than most of the training data and trees cannot predict outside the range they saw. Rain is almost always zero in the validation weeks, so the rain scores and the negative R2 values are not very meaningful.
+
+Next step: to train on the change from the current value so models start from the baseline and only learn corrections.
