@@ -13,3 +13,27 @@
 - Dec 26: Live run failed when updating existing rows: Hudi "ClassCastException: Instant cannot be cast to Long" (timestamp column used as event time). Fix: added ts (epoch seconds, whole number) as primary key and event time; timestamp kept as a normal column. Tables recreated. The live pipeline now uses a 3-day window and sends the newest 48 rows, so older rows get real targets.
 
 - Dec 28: Hourly GitHub Actions workflow (hourly_pipeline.yml) added; keys stored as GitHub secrets. Runs feature_pipeline.py at 5 minutes past each hour. Each run re-sends the last 120 hours, so outages repair themselves.
+
+- Dec 29: Scheduled GitHub Actions runs were being skipped (1 scheduled run in ~14 hours at minute 5). Changed to two quieter slots per hour (minutes 17 and 47) with a concurrency group. Each run re-sends 120 hours, so gaps in the main features repair themselves, the live-only columns (ow_*, aqicn_*) only have values for hours when a run happened.
+
+## EDA findings (Dec 29)
+
+Data: 2,235 hourly rows for Karachi, 27 Sep to 29 Dec 2026, read from the Hopsworks feature group `weather_features`. The table has no missing values and no gaps in the hourly timestamps. Charts and `summary.csv` are in `reports/eda/`. Times below are UTC, Karachi is UTC+5, so add 5 hours for local time.
+
+**Air quality (AQI).** AQI ranges from 60 to 177 with a mean of 98.5. It moves in slow waves lasting several days rather than a clear daily cycle, with a small bump around 14 UTC (7 PM local). The histogram is skewed to the right, with a tail of bad-air days above 150, which are flagged as 107 outliers. These values are Open-Meteo model estimates, not the live station readings.
+
+**Temperature.** Temperature ranges from 8.4 to 36.9 °C with a mean of 25.7 °C. It has a strong daily cycle, peaking around 9 UTC (2 PM local) and bottoming out around 2 UTC. The series drifts downward from October to December, with a sharp cold drop in the last days. The newest 20% of the data (our validation set) is therefore colder than most of the training data.
+
+**Rain amount.** Rain is almost always 0 mm, with a maximum of 1.5 mm and only a handful of tiny spikes. The 28 "outliers" are real rain events, not errors. Because nearly every value is zero, a model that always predicts "no rain" will score well, and R² will not be very meaningful for this metric.
+
+**Rain chance.** Rain chance is also almost always 0%, with a mean of 0.6% and a maximum of 58%. The 141 "outliers" are the few rainy periods. The same caution as for rain amount applies. Rain amount and rain chance are moderately correlated (0.41).
+
+**Humidity.** Humidity ranges from 10% to 99% with a mean of 56%. It has a clear daily cycle: lowest around midday (8 UTC) and highest at night. It also trends lower from October to December. The histogram has two humps. There are no outliers.
+
+**UV index.** UV is exactly 0 at night (about 1,300 of the 2,235 rows) and peaks around 8 UTC, with a maximum of 6.85. The daily peaks shrink from about 6.9 in October to about 4.8 in December as winter arrives. UV is correlated with temperature (0.59) and negatively with humidity (-0.44).
+
+**Wind speed.** Wind speed ranges from 0.07 to 5.5 m/s with a mean of 2.4 m/s and a roughly bell-shaped distribution. It is strongest around 10 to 11 UTC and weakest around 4 to 5 UTC. It is noisy from hour to hour, so I expect it to be harder to forecast than temperature. It is weakly linked to AQI (-0.28): windier hours tend to have cleaner air.
+
+**Wind direction.** The histogram has two clear groups, one around 30° and one around 250 to 280°. A plain average of angles is meaningless (the 210.75 in the summary is not a typical direction), and 359° and 1° are almost the same direction. For this reason wind direction is modelled as `sin` and `cos`, and its row in the correlation heatmap should not be interpreted.
+
+**Overall.** Temperature, humidity and UV have strong daily patterns that the hour features can capture. AQI and wind are noisier. Rain is almost always zero in this period. Temperature, UV and humidity also shift with the season, so the validation weeks differ from the training weeks, and I should expect this to hurt the models a little.

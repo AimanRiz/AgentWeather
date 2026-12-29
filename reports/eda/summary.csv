@@ -1,0 +1,9 @@
+metric,missing,mean,min,max,outliers,peak_hour
+Air quality (AQI),0,98.47,60.0,177.0,107,14
+Temperature (C),0,25.72,8.4,36.9,35,9
+Rain amount (mm),0,0.0,0.0,1.5,28,10
+Rain chance (%),0,0.59,0.0,58.0,141,10
+Humidity (%),0,56.37,10.0,99.0,0,23
+UV index,0,1.37,0.0,6.85,10,8
+Wind speed (m/s),0,2.36,0.07,5.52,34,11
+Wind direction (degrees),0,210.75,1.0,360.0,0,15
